@@ -1,18 +1,41 @@
 # Go Notes App
 
-A command-line notes application written in Go that takes a title and content from the terminal, timestamps the entry, and saves it locally as a JSON file. Built as my first Go project to practice the fundamentals of the language.
+A command-line application written in Go for creating notes and to-do items from the terminal and saving them locally as JSON files. Built as my first Go project to practice language fundamentals, custom packages, and interface composition.
 
 ## Features
 
-- Prompts the user for a note title and content via the CLI
-- Automatically records a creation timestamp (`created_at`)
-- Converts the note title into a lowercase, underscore-separated `.json` filename (e.g., `First go Project` → `first_go_project.json`)
-- Serializes the note struct to JSON and writes it to disk
-- Validates user input and handles file and encoding errors
+- Prompts the user via the CLI to create both a **note** (title and content) and a **to-do item**
+- Automatically records a creation timestamp (`created_at`) for notes
+- Saves notes to lowercase, underscore-separated `.json` files based on the title (e.g., `First go Project` → `first_go_project.json`)
+- Saves to-do entries to `todo.json`
+- Uses embedded Go interfaces to share display and file-saving workflows across `note` and `todo`
+- Validates user input and handles JSON encoding and file I/O errors
+
+## Interface Design
+
+To avoid duplicating display and persistence logic across different data types, `main.go` defines two single-method interfaces and combines them using interface embedding:
+
+```go
+type saver interface {
+    Save() error
+}
+
+type displayer interface {
+    Display()
+}
+
+type outputabble interface {
+    saver
+    displayer
+}
+```
+
+Any type that implements both `Save() error` and `Display()` implicitly satisfies `outputabble`, letting shared logic handle both notes and to-do items cleanly.
 
 ## Concepts Practiced
 
-- Go modules and custom packages (`go.mod`, `note` package)
+- Go modules and custom packages (`go.mod`, `note`, and `todo`)
+- Implicit interfaces and interface embedding (`saver`, `displayer`, `outputabble`)
 - Structs, constructor functions, and methods
 - Struct tags and JSON serialization (`encoding/json`)
 - Timestamps with the `time` package
@@ -41,17 +64,24 @@ A command-line notes application written in Go that takes a title and content fr
    go run .
    ```
 
-3. Enter a title and content when prompted:
+3. Follow the terminal prompts to enter a note and a to-do item:
 
    ```text
    Note title: First go Project
    Note content: Welcome to my first go project!
+   Todo text: Practice Go interfaces
    ```
 
-4. A JSON file named after your title (for example, `first_go_project.json`) is generated in the project directory:
+4. The app displays both entries in the terminal and generates local JSON files in the project directory:
 
+   **`first_go_project.json`**
    ```json
    {"title":"First go Project","content":"Welcome to my first go project!","created_at":"2026-12-05T18:03:00.119552-03:00"}
+   ```
+
+   **`todo.json`**
+   ```json
+   {"text":"Practice Go interfaces"}
    ```
 
 ## Project Structure
@@ -59,10 +89,13 @@ A command-line notes application written in Go that takes a title and content fr
 ```text
 go_notesApp/
 ├── note/
-│   └── note.go             # Note struct, methods, and JSON file persistence
+│   └── note.go             # Note struct, methods, and JSON persistence
+├── todo/
+│   └── todo.go             # To-do struct, methods, and JSON persistence
 ├── first_go_project.json   # Example generated note file
+├── todo.json               # Example generated to-do file
 ├── go.mod                  # Go module definition
-├── main.go                 # Application entry point and CLI input handling
+├── main.go                 # Entry point, CLI input, and interfaces
 └── README.md
 ```
 
